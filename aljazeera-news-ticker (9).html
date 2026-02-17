@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>شريط الأخبار - الجزيرة</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: transparent;
+            font-family: 'Arial', 'Segoe UI', sans-serif;
+            overflow: hidden;
+        }
+
+        .news-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 55px;
+            background: linear-gradient(to top, #1a4570 0%, #0a2540 100%);
+            display: flex;
+            align-items: center;
+            box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.8);
+        }
+
+        .clock-section {
+            height: 100%;
+            min-width: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            padding: 0 25px;
+            background: linear-gradient(to top, #f0f0f0 0%, #ffffff 100%);
+            box-shadow: -8px 0 20px rgba(0, 0, 0, 0.5), -2px 0 8px rgba(0, 0, 0, 0.3);
+            border-right: 1px solid rgba(255, 255, 255, 0.8);
+            position: relative;
+            z-index: 10;
+        }
+
+        .city-name {
+            color: #000000;
+            font-size: 24px;
+            font-weight: 900;
+            letter-spacing: 2.5px;
+            text-shadow: 0.5px 0.5px 0 rgba(0, 0, 0, 0.3);
+            font-family: 'Arial Black', 'Arial', sans-serif;
+        }
+
+        .time {
+            color: #000000;
+            font-size: 32px;
+            font-weight: 900;
+            font-family: 'Arial', sans-serif;
+            letter-spacing: 1px;
+            display: inline-block;
+            overflow: hidden;
+        }
+
+        .time-slide {
+            animation: slideTime 0.6s cubic-bezier(0.4, 0.0, 0.2, 1);
+        }
+
+        @keyframes slideTime {
+            0% {
+                transform: translateY(0);
+                opacity: 1;
+            }
+            40% {
+                transform: translateY(-20px);
+                opacity: 0;
+            }
+            60% {
+                transform: translateY(20px);
+                opacity: 0;
+            }
+            100% {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .news-section {
+            flex: 1;
+            height: 100%;
+            overflow: hidden;
+            position: relative;
+            background: transparent;
+        }
+
+        .news-ticker {
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            white-space: nowrap;
+            display: inline-block;
+            animation: scroll-news 8s linear infinite;
+        }
+
+        @keyframes scroll-news {
+            0% {
+                transform: translateY(-50%) translateX(0);
+            }
+            100% {
+                transform: translateY(-50%) translateX(-50%);
+            }
+        }
+
+        .news-item {
+            display: inline-block;
+            color: #ffffff;
+            font-size: 26px;
+            font-weight: 600;
+            margin-left: 50px;
+        }
+
+        .news-separator {
+            display: inline-block;
+            color: #d4a017;
+            margin: 0 20px 0 50px;
+            font-size: 18px;
+            position: relative;
+            bottom: 3px;
+        }
+
+        /* تأثير الفيد للمدينة */
+        .fade-city {
+            animation: fadeCity 0.6s ease-in-out;
+        }
+
+        @keyframes fadeCity {
+            0% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0;
+            }
+            100% {
+                opacity: 1;
+            }
+        }
+
+        /* تأثير الفليب للساعة */
+        .flip-time {
+            animation: flipTime 0.6s ease-in-out;
+        }
+
+        @keyframes flipTime {
+            0% {
+                transform: rotateX(0deg);
+                opacity: 1;
+            }
+            50% {
+                transform: rotateX(90deg);
+                opacity: 0;
+            }
+            100% {
+                transform: rotateX(0deg);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="news-bar">
+        <!-- قسم الساعة -->
+        <div class="clock-section">
+            <div class="time" id="time">00:00</div>
+            <div class="city-name" id="city-name">مكة</div>
+        </div>
+
+        <!-- قسم شريط الأخبار -->
+        <div class="news-section">
+            <div class="news-ticker" id="news-ticker">
+                <!-- سيتم ملء الأخبار من JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // إعدادات المناطق الزمنية
+        const timezones = [
+            { name: 'مكة', offset: 3 },
+            { name: 'غزة', offset: 2 },
+            { name: 'القاهرة', offset: 2 },
+            { name: 'جرينتش', offset: 0 }
+        ];
+
+        let currentTimezoneIndex = 0;
+        const TIMEZONE_SWITCH_INTERVAL = 8000; // 8 ثواني
+
+        // الأخبار (يمكنك تعديلها)
+        const newsItems = [
+            'مرحباً بكم في البث المباشر',
+            'تابعونا للحصول على آخر الأخبار والتحديثات',
+            'بث مباشر على مدار الساعة',
+            'أهلاً وسهلاً بجميع المشاهدين',
+            'شكراً لمتابعتكم المستمرة'
+        ];
+
+        let lastMinute = -1;
+
+        function updateClock() {
+            const now = new Date();
+            const currentTimezone = timezones[currentTimezoneIndex];
+            
+            const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+            const timeInZone = new Date(utc + (3600000 * currentTimezone.offset));
+            
+            const hours = String(timeInZone.getHours()).padStart(2, '0');
+            const minutes = String(timeInZone.getMinutes()).padStart(2, '0');
+            const currentMinute = timeInZone.getMinutes();
+
+            const timeDisplay = document.getElementById('time');
+
+            // تشغيل الانزلاق عند تغيير الدقيقة
+            if (currentMinute !== lastMinute && lastMinute !== -1) {
+                timeDisplay.classList.remove('time-slide');
+                void timeDisplay.offsetWidth;
+                timeDisplay.classList.add('time-slide');
+                setTimeout(() => timeDisplay.classList.remove('time-slide'), 600);
+            }
+
+            lastMinute = currentMinute;
+            timeDisplay.textContent = `${hours}:${minutes}`;
+            document.getElementById('city-name').textContent = currentTimezone.name;
+        }
+
+        function switchTimezone() {
+            const timeDisplay = document.getElementById('time');
+            const cityDisplay = document.getElementById('city-name');
+            
+            // انزلاق الساعة
+            timeDisplay.classList.remove('time-slide');
+            void timeDisplay.offsetWidth;
+            timeDisplay.classList.add('time-slide');
+
+            // فيد اسم المدينة
+            cityDisplay.classList.add('fade-city');
+            
+            setTimeout(() => {
+                currentTimezoneIndex = (currentTimezoneIndex + 1) % timezones.length;
+                updateClock();
+            }, 300);
+            
+            setTimeout(() => {
+                timeDisplay.classList.remove('time-slide');
+                cityDisplay.classList.remove('fade-city');
+            }, 600);
+        }
+
+        function createNewsTicker() {
+            let newsHTML = '';
+            
+            newsItems.forEach((item) => {
+                newsHTML += `<span class="news-item">${item}</span>`;
+                newsHTML += '<span class="news-separator">■</span>';
+            });
+            
+            // نسختين فقط للتكرار السلس
+            const ticker = document.getElementById('news-ticker');
+            ticker.innerHTML = newsHTML + newsHTML;
+        }
+
+        // تهيئة الشريط
+        createNewsTicker();
+        updateClock();
+
+        // تحديث الساعة كل ثانية
+        setInterval(updateClock, 1000);
+
+        // التبديل بين المناطق الزمنية
+        setInterval(switchTimezone, TIMEZONE_SWITCH_INTERVAL);
+    </script>
+</body>
+</html>
